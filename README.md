@@ -6,7 +6,7 @@ A full-stack SAT-style practice platform with adaptive question selection,
 timed mock exams with section branching, per-skill ability tracking, and a
 progress dashboard.
 
-> ## ⚠️ Disclaimer
+> ## Disclaimer
 > This is an **independent educational project**. It is **not affiliated with,
 > sponsored by, or endorsed by College Board**. SAT® is a registered trademark of
 > College Board; this project uses the name only to describe its subject matter.
@@ -62,20 +62,20 @@ Local profiles work out of the box. If you want Google account sign-in:
 
 ## How it works (overview)
 
-- **Blueprint composition** — every practice session and mock module is sampled
+- **Blueprint composition** - every practice session and mock module is sampled
   from a statistical model over the published digital SAT framework
   (sections → domains → skills), so content mix tracks the real exam's
   documented proportions rather than uniform randomness.
-- **Adaptive selection** — a per-skill ability estimate is maintained for every
+- **Adaptive selection** - a per-skill ability estimate is maintained for every
   learner and updated after each response. Question choice is driven by an
   item-response-theory selection rule that serves items near the learner's
   current level, where they are most informative.
-- **Item calibration** — new items start from a neutral prior; as response
+- **Item calibration** - new items start from a neutral prior; as response
   data accumulates, item parameters are re-estimated from actual learner
   performance (batch calibration job included under `satprep/calibration/`).
-- **Mock exams** — two-section timed mocks whose second module branches on
+- **Mock exams** - two-section timed mocks whose second module branches on
   first-module performance, mirroring the digital SAT's adaptive structure.
-- **Deterministic generation** — all randomness is seeded; any session can be
+- **Deterministic generation** - all randomness is seeded; any session can be
   reproduced exactly from its seed.
 
 Detailed design notes are intentionally not published in this README. See the
