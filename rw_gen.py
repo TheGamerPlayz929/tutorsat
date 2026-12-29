@@ -1174,7 +1174,56 @@ def gen_transitions(rng, difficulty):
             "explanation": expl}
 
 
+SYNTHESIS_HARD = [
+    {"notes": ["Wood frogs and spring peepers are North American frogs.",
+               "Both can survive partial freezing in winter.",
+               "Wood frogs rely mainly on glucose as a cryoprotectant.",
+               "Spring peepers also rely mainly on glucose.",
+               "Wood frogs range as far north as Alaska; spring peepers do not."],
+     "goals": ["emphasize a similarity between the two species",
+               "emphasize a difference between the two species"],
+     "choices": [
+         "Although their ranges differ, wood frogs and spring peepers both rely mainly on glucose to survive partial freezing.",
+         "Although both can survive partial freezing, wood frogs, unlike spring peepers, range as far north as Alaska.",
+         "While wood frogs, which range as far north as Alaska, rely mainly on glucose, they can survive partial freezing.",
+         "Like other North American frogs, wood frogs have a range, but theirs extends as far north as Alaska."]},
+    {"notes": ["Lena Ortiz is a ceramic artist.", "Her series Tidelines was completed in 2019.",
+               "The series consists of 40 porcelain bowls.",
+               "Each glaze includes ash from seaweed gathered near her home.",
+               "Because the ash varies, no two bowls are the same color."],
+     "goals": ["explain why the bowls differ in color",
+               "introduce the series to an audience unfamiliar with the artist"],
+     "choices": [
+         "Because the seaweed ash in their glazes varies, no two of the bowls in Tidelines are the same color.",
+         "Tidelines, completed in 2019 by ceramic artist Lena Ortiz, is a series of 40 porcelain bowls.",
+         "Ortiz gathered seaweed near her home, so the 40 bowls in Tidelines were completed in 2019.",
+         "Though no two of them are the same color, all 40 bowls in Ortiz's series are porcelain."]},
+    {"notes": ["Researchers tested whether street trees lower summer pavement temperature.",
+               "They measured 60 city blocks in July.",
+               "Shaded pavement averaged 11 degrees Celsius cooler than unshaded pavement.",
+               "The measurements were all taken at midday.",
+               "The researchers did not measure nighttime temperatures."],
+     "goals": ["present the study's main finding", "identify a limitation of the study"],
+     "choices": [
+         "In a July study of 60 city blocks, shaded pavement averaged 11 degrees Celsius cooler than unshaded pavement at midday.",
+         "Because all measurements were taken at midday, the study cannot show whether trees affect pavement temperature at night.",
+         "Researchers measured 60 city blocks in July to test whether street trees lower summer pavement temperature.",
+         "Although nighttime temperatures were not measured, shaded pavement stayed 11 degrees Celsius cooler all day."]},
+]
+
+
 def gen_rhetorical_synthesis(rng, difficulty):
+    if difficulty == "hard":
+        item = rng.choice(SYNTHESIS_HARD)
+        g = rng.randrange(2)
+        notes = "\n".join("\u2022 " + n for n in item["notes"])
+        prompt = (f"While researching a topic, a student has taken the following notes:\n"
+                  f"{notes}\n\nThe student wants to {item['goals'][g]}. Which choice most "
+                  f"effectively uses information from the notes to accomplish this goal?")
+        correct = item["choices"][g]
+        choices, idx = build_choices(rng, correct, [c for c in item["choices"] if c != correct])
+        return {"prompt": prompt, "choices": list(choices), "answer_index": idx,
+                "explanation": f"Only this choice is accurate to the notes and serves the goal: to {item['goals'][g]}."}
     fact = rng.choice(SYNTHESIS_FACTS)
     notes = (f"\u2022 Company: {fact['subject']}\n"
              f"\u2022 Founded: {fact['year1']}\n"
@@ -1247,6 +1296,128 @@ RW_GENERATORS = {
     "transitions": gen_transitions,
     "rhetorical_synthesis": gen_rhetorical_synthesis,
 }
+
+
+# Harder replacements. Each tuple: text, correct, three wrong choices, explanation.
+HARD_STEMS = {
+    "words_in_context": "Which choice completes the text with the most logical and precise word or phrase?",
+    "text_structure_purpose": "Which choice best states the main purpose of the text?",
+    "cross_text_connections": "Based on the texts, how would the author of Text 2 most likely respond to Text 1?",
+    "central_ideas_details": "Which choice best states the main idea of the text?",
+    "command_of_evidence": "Which finding, if true, would most directly support the claim?",
+    "inferences": "Which choice most logically completes the text?",
+    "transitions": "Which choice completes the text with the most logical transition?",
+}
+
+RW_HARD = {
+"words_in_context": [
+ ("The historian does not claim that the treaty caused the region's prosperity; her argument is more ______, holding only that it removed one obstacle among many.",
+  "circumscribed", ["emphatic", "speculative", "derivative"], "'Holding only' calls for a word meaning limited in scope."),
+ ("Ferreira's early reviewers took the plainness of her prose for a lack of craft, but drafts show that it was ______: she cut ornament deliberately, revision after revision.",
+  "cultivated", ["innate", "incidental", "imitated"], "Deliberate, repeated revision shows the plainness was developed on purpose."),
+ ("Although the two datasets were gathered decades apart by teams unaware of each other, their results are strikingly ______, which makes a shared measurement error unlikely.",
+  "concordant", ["provisional", "exhaustive", "disparate"], "Independent results that rule out a shared error must agree."),
+ ("The committee's endorsement was so ______, hedged with conditions and exceptions, that both supporters and opponents of the plan claimed it for their side.",
+  "equivocal", ["grudging", "perfunctory", "sweeping"], "Both sides can claim it only if it is ambiguous."),
+ ("Far from treating the folk melodies as relics, the composer regarded them as ______ material, to be reshaped as each new piece required.",
+  "malleable", ["venerable", "obsolete", "authentic"], "Material to be reshaped is malleable."),
+],
+"text_structure_purpose": [
+ ("It is tempting to read the migration of the town's mill workers as a flight from poverty. Wage ledgers, however, show that those who left first were among the best paid. They had, it seems, saved enough to afford the risk of moving.",
+  "To challenge an intuitive explanation and offer one that better fits the evidence",
+  ["To show that wage ledgers are an unreliable source for studying migration", "To compare the fortunes of workers who left with those who stayed", "To argue that poverty played no part in any worker's life in the town"], "The text rejects 'flight from poverty' using ledger evidence and proposes another account."),
+ ("A map that showed every pebble would be useless; it is by leaving things out that a map guides. Scientific models, argues philosopher Ines Duarte, are no different. A model's simplifications are not flaws awaiting repair but the source of its power.",
+  "To use an analogy to support a view about the value of simplification",
+  ["To explain the steps by which scientists repair flawed models", "To contrast the goals of mapmakers with the goals of scientists", "To question whether any model can accurately guide research"], "The map analogy supports Duarte's claim."),
+ ("For years, the glow of the reef's corals at night was assumed to be a byproduct of no consequence. Then divers noticed that small crustaceans swam toward the brightest colonies, which caught more of them. What looked like an accident may be a lure.",
+  "To describe an observation that prompted a reassessment of a trait",
+  ["To prove that all glowing marine animals use light to feed", "To describe the chemical process that makes corals glow", "To criticize divers for relying on casual observation"], "An observation leads to reinterpreting the glow."),
+ ("Critics of the new transit line point to its empty midday trains. But a line is built to the size of its busiest hour, not its quietest, and at eight in the morning riders are left standing on the platforms.",
+  "To rebut a criticism by questioning the standard it relies on",
+  ["To concede that the transit line was built larger than necessary", "To recommend that midday service on the line be reduced", "To compare morning ridership across several transit lines"], "The text says midday emptiness is the wrong measure."),
+],
+"cross_text_connections": [
+ ("Text 1: Because cities with more libraries report higher literacy, building libraries is a reliable way to raise literacy.\n\nText 2: Literate populations tend to lobby for libraries. In the records of 40 towns, rises in literacy usually came before new libraries opened, not after.",
+  "By suggesting that Text 1 may have the direction of cause and effect backward",
+  ["By denying that there is any link between libraries and literacy", "By arguing that the literacy figures in Text 1 were measured incorrectly", "By agreeing, and adding that libraries work fastest in small towns"], "Text 2 says literacy tends to precede libraries."),
+ ("Text 1: The fossil's long, hollow limb bones show that the animal could fly.\n\nText 2: Hollow bones occur in many flightless dinosaurs. Flight requires, at minimum, wing surfaces large enough to support the body, and this specimen preserves no evidence either way.",
+  "By arguing that the evidence cited is not enough to establish the conclusion",
+  ["By asserting that the animal was certainly unable to fly", "By disputing that the fossil's limb bones are hollow", "By proposing that the specimen is not a dinosaur"], "Text 2 leaves the question open."),
+ ("Text 1: Remote work weakens mentorship, since junior employees learn chiefly by overhearing experienced colleagues.\n\nText 2: At a firm that went remote, juniors in teams with scheduled weekly pairing received more feedback than they had in the office. Juniors in teams without it received much less.",
+  "By indicating that the effect Text 1 describes depends on how remote work is organized",
+  ["By rejecting the idea that junior employees benefit from mentorship", "By confirming that remote work reduced feedback in every team", "By showing that overhearing colleagues is more valuable than pairing"], "Results differ with scheduled pairing."),
+ ("Text 1: The poet's repeated revisions show that she was never satisfied with her work.\n\nText 2: Her letters describe revising as the part of writing she enjoyed most, and she often returned to poems she called finished simply for the pleasure of it.",
+  "By offering a different explanation for the behavior Text 1 describes",
+  ["By questioning whether the poet revised her work often", "By claiming that her revisions made the poems worse", "By agreeing that dissatisfaction drove her to revise"], "Text 2 attributes revision to enjoyment."),
+],
+"central_ideas_details": [
+ ("Visitors often assume that the garden's wild corner has been neglected. In fact it takes more labor than the formal beds: gardeners weed out aggressive grasses by hand so that fragile meadow species can persist. Its disorder is carefully maintained.",
+  "The garden's seemingly untended area is actually the product of deliberate work.",
+  ["The formal beds receive less attention than visitors expect them to.", "Aggressive grasses are the main threat to every part of the garden.", "Visitors prefer the wild corner to the formal beds."], "The passage corrects the impression of neglect."),
+ ("When the orchestra began publishing its rehearsal disagreements, managers feared audiences would think it dysfunctional. Ticket holders instead reported listening more closely, curious to hear how each dispute had been settled. Exposure of the conflict became part of the draw.",
+  "Revealing internal disputes unexpectedly deepened audiences' engagement.",
+  ["Orchestras perform better when their members disagree openly.", "Managers were right to worry about the orchestra's reputation.", "Ticket holders wanted to help settle rehearsal disputes."], "The feared harm turned into interest."),
+ ("A translator of the old sea ballads faces a choice. Keeping the rhyme forces changes in meaning; keeping the meaning loses the rhythm sailors once hauled ropes to. Marta Lind publishes both versions side by side, holding that neither alone is the song.",
+  "Lind presents two translations because each captures something the other cannot.",
+  ["Lind believes that rhyme matters more than meaning in ballads.", "Sailors used the rhythm of ballads to coordinate their work.", "Old sea ballads cannot be translated in any useful way."], "Both versions are needed."),
+ ("Early seismometers recorded the quake faintly, and it was long filed as minor. Much later, a study of drowned forests and displaced shorelines showed that the ground had dropped by meters. The instruments, tuned to rapid shaking, had largely missed a slow rupture.",
+  "Physical evidence revealed that a quake had been underrated because of the instruments' limits.",
+  ["Drowned forests are more reliable than any seismometer.", "Early seismometers were tuned to detect rapid shaking.", "The quake caused more damage than any other of its era."], "The whole text is about a revised estimate and why it was needed."),
+],
+"command_of_evidence": [
+ ("Claim: The finches' longer beaks spread because of backyard feeders, not because of a change in wild food sources.",
+  "Beak length rose only in areas with feeders, including areas where wild food had not changed.",
+  ["Finches with longer beaks were seen at feeders in several towns.", "Beak length rose in areas where both feeders and wild food had changed.", "Feeder sales and average beak length both rose over the same decades."], "It separates the two possible causes."),
+ ("Claim: Background music hurts reading comprehension because its lyrics compete for language processing, not merely because it is noise.",
+  "Comprehension fell with sung music but not with the same music played without vocals at equal volume.",
+  ["Comprehension was lower with sung music than in complete silence.", "Comprehension fell equally with sung music and with traffic noise at the same volume.", "Most participants said lyrics distracted them more than instruments did."], "Only the lyrics differ between the conditions."),
+ ("Claim: Ancient potters at the site imported their clay instead of digging it nearby.",
+  "The pots contain a mineral found in distant riverbeds but absent from all local deposits.",
+  ["The pots resemble the style of pots made in a distant region.", "Local clay deposits show few signs of ancient digging.", "The site lay along a route used by traders."], "Composition ties the clay to a distant source."),
+ ("Claim: A later lunch period, rather than a longer one, improves students' afternoon attention.",
+  "Attention improved when lunch moved later without changing length, but not when it was lengthened at the old time.",
+  ["Attention improved when lunch was made both later and longer.", "Students with later lunches reported feeling less hungry in the afternoon.", "Schools with longer lunches had attention scores like those of other schools."], "Timing and length are varied separately."),
+],
+"inferences": [
+ ("A beetle species was thought to find mates by scent. Yet males whose antennae, their only scent organs, were covered still located females as quickly as other males did, though only in daylight; in darkness they failed. This suggests that ______",
+  "the beetles can rely on vision to find mates when scent is unavailable.",
+  ["scent plays no role in how the beetles find mates.", "females release scent only during the day.", "covering the antennae also impaired the males' vision."], "Success without scent depends on light."),
+ ("A language app's long-time users score higher on fluency tests than new users. But most people who start the app quit within a month, and those who quit tend to be those who found the lessons hardest. The higher scores therefore ______",
+  "may partly reflect who keeps using the app rather than what the app teaches.",
+  ["show that the app's lessons are too difficult for most people.", "prove that the app has no effect on users' fluency.", "indicate that new users study more than long-time users."], "Selective dropout can produce the difference."),
+ ("Tree rings from the valley are narrow in dry years. A beam in the old chapel shows a long run of wide rings, then ends without its outermost layers, which the carpenter trimmed away. The year of the last surviving ring is thus ______",
+  "the earliest the tree could have been cut, not necessarily when it was.",
+  ["the year in which the chapel's construction was completed.", "the final wet year before a long drought began.", "later than the year in which the carpenter trimmed the beam."], "Trimmed rings mean the tree lived at least that long."),
+ ("A museum found that visitors spent longer at paintings with detailed labels. However, curators had given detailed labels only to the collection's most famous works. To learn whether labels themselves hold attention, the museum should ______",
+  "assign detailed labels to paintings regardless of how famous they are.",
+  ["remove all labels from the collection's most famous works.", "ask visitors which of the paintings they had heard of before.", "add even longer labels to the works that already have detailed ones."], "Random assignment separates labels from fame."),
+],
+"transitions": [
+ ("The survey's authors expected rural residents to support the clinic more strongly than city residents. ______ support was nearly identical in the two groups.",
+  "As it turned out,", ["Accordingly,", "Similarly,", "For instance,"], "The result departs from the expectation."),
+ ("The alloy resists corrosion far better than ordinary steel. It is, ______ much harder to weld, which limits where builders can use it.",
+  "however,", ["moreover,", "therefore,", "in other words,"], "A drawback contrasts with the advantage."),
+ ("Octavia Reyes did not merely collect local recipes. ______ she tested each one, noting where a cook's memory and the written version parted ways.",
+  "Rather,", ["Nevertheless,", "Likewise,", "Consequently,"], "The second sentence replaces 'merely collect' with what she did."),
+ ("Some desert seeds sprout only after heavy rain. A light shower cannot wash away the chemical that keeps them dormant. ______ a seedling rarely emerges without enough water to survive.",
+  "Thus,", ["Still,", "Meanwhile,", "By comparison,"], "This follows from how the chemical works."),
+],
+}
+
+
+def _harder(skill, base):
+    def gen(rng, difficulty):
+        if difficulty != "hard":
+            return base(rng, difficulty)
+        text, correct, wrongs, expl = rng.choice(RW_HARD[skill])
+        choices, idx = build_choices(rng, correct, wrongs)
+        return {"prompt": f"{text}\n\n{HARD_STEMS[skill]}", "choices": list(choices),
+                "answer_index": idx, "explanation": expl}
+    return gen
+
+
+for _skill in RW_HARD:
+    RW_GENERATORS[_skill] = _harder(_skill, RW_GENERATORS[_skill])
 
 
 def generate(skill_id: str, rng, difficulty: str) -> dict:
