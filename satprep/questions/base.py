@@ -75,8 +75,9 @@ def build_choices(rng, correct: str, distractors, max_tries: int = 50):
             cand = str(pool.pop(0))
         else:
             cand = None
-        if cand is not None and cand not in seen:
-            seen.append(cand)
+        if cand is not None:
+            if cand not in seen:
+                seen.append(cand)
             continue
         tries += 1
         if tries > max_tries:

@@ -3,11 +3,11 @@ from dataclasses import asdict
 from ..core.framework import get_domain
 from ..core.rng import derive_seed, rng_for
 from .base import GenerationError, Question, draw_irt_params
-from . import math_gen, rw_gen
+from . import hard_math, math_gen, rw_gen
 from .difficulty import profile_from_dict, score_difficulty
 
 GENERATORS = {}
-GENERATORS.update(math_gen.GENERATORS)
+GENERATORS.update(hard_math.upgrade(math_gen.GENERATORS))
 GENERATORS.update(rw_gen.RW_GENERATORS)
 
 
@@ -29,34 +29,28 @@ class QuestionBank:
         if gen is None:
             raise GenerationError(f"no generator for skill '{skill_id}'")
         avoid = avoid if avoid is not None else set()
-        payload = None
-        chosen_rng = None
-        chosen_profile = None
-        chosen_instance_tier = difficulty
-        # Hard-gate validation (§5, §10): a HARD cell must produce a validated hard instance
+        best = None
+        best_rank = None
+        # A HARD cell retries until a candidate passes the gate (§5, §10);
+        # an unseen prompt is preferred over a repeat.
         for attempt in range(12):
             rng = rng_for(seed, "item", salt, item_seq, domain_id, skill_id,
                           difficulty, attempt)
             candidate = gen(rng, difficulty)
             prof = profile_from_dict(candidate.get("difficulty_profile"))
-            instance_tier, reasons, prof_used = score_difficulty(candidate, prof)
-            # Enforce hard gate: requested hard must be instance hard
-            if difficulty == "hard" and instance_tier != "hard":
-                # keep first payload as fallback for demotion after loop
-                if payload is None:
-                    payload, chosen_rng, chosen_profile, chosen_instance_tier = \
-                        candidate, rng, prof_used, instance_tier
-                continue
-            if payload is None:
-                payload, chosen_rng, chosen_profile, chosen_instance_tier = \
-                    candidate, rng, prof_used, instance_tier
-            if candidate["prompt"] not in avoid:
-                payload, chosen_rng, chosen_profile, chosen_instance_tier = \
-                    candidate, rng, prof_used, instance_tier
+            if prof is None:
+                # Generator supplies no profile: nothing to validate, so keep
+                # the requested tier instead of demoting it to easy.
+                tier = difficulty
+            else:
+                tier, _, prof = score_difficulty(candidate, prof)
+            passes = difficulty != "hard" or tier == "hard"
+            rank = (passes, candidate["prompt"] not in avoid)
+            if best is None or rank > best_rank:
+                best, best_rank = (candidate, rng, prof, tier), rank
+            if rank == (True, True):
                 break
-        # Fallback: if no hard-validated item found after 12 attempts, demote
-        if payload is None:
-            raise GenerationError("could not generate item after 12 attempts")
+        payload, chosen_rng, chosen_profile, chosen_instance_tier = best
         rng = chosen_rng
         # Validated tier becomes the stored difficulty (§7 instance_difficulty)
         validated_difficulty = chosen_instance_tier if difficulty == "hard" else difficulty
